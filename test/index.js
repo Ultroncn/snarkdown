@@ -130,6 +130,24 @@ describe('snarkdown()', () => {
 			expect(snarkdown('\tvar a = 1')).to.equal('<pre class="code poetry"><code>var a = 1</code></pre>');
 		});
 
+		it('parses a language-less fence with mixed whitespace', () => {
+			expect(snarkdown('``` \t \t\ncode\n```')).to.equal('<pre class="code "><code>code</code></pre>');
+		});
+
+		it('handles an unclosed language-less fence without excessive backtracking', () => {
+			// A missing closing fence must not retry every split of the opening whitespace.
+			const markdown = '```' + '\t'.repeat(200000) + '\nbody';
+			expect(snarkdown(markdown)).to.equal(markdown);
+		}).timeout(2000);
+
+		it('preserves a language name after leading tabs', () => {
+			expect(snarkdown('```\tJS \t\ncode\n```')).to.equal('<pre class="code js"><code class="language-js">code</code></pre>');
+		});
+
+		it('preserves line breaks after an unclosed fence with spaces', () => {
+			expect(snarkdown('```    \nbody')).to.equal('```  <br />body');
+		});
+
 		it('escapes code/quote blocks', () => {
 			expect(snarkdown('```\n<foo>\n```')).to.equal('<pre class="code "><code>&lt;foo&gt;</code></pre>');
 			expect(snarkdown('\t<foo>')).to.equal('<pre class="code poetry"><code>&lt;foo&gt;</code></pre>');
